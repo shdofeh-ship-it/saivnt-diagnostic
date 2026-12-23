@@ -239,7 +239,7 @@ app.post('/api/aura/demo-session', async (req, res) => {
     });
   }
 
-  const bodyObj = {};
+  const bodyObj = { currency: 'USD' };
   const effectiveReturnUrl = (typeof return_url === 'string' && return_url.trim())
     ? return_url.trim()
     : AURA_DEMO_RETURN_URL;
