@@ -274,6 +274,20 @@ $('loadProxyBtn').onclick = () => {
   if (!raw) return log('Enter an approved demo slot URL', 'warn');
   openUrlViaProxy(raw);
 };
+$('loadDirectBtn').onclick = () => {
+  try {
+    const url = new URL($('demoUrl').value.trim());
+    if (url.protocol !== 'https:') {
+      return log('HTTPS required', 'err');
+    }
+    const frame = $('slotFrame');
+    frame.onload = () => log('Direct iframe loaded');
+    frame.src = url.href;
+    log('Loading direct iframe: ' + url.origin);
+  } catch {
+    log('Invalid URL', 'err');
+  }
+};
 
 function inspectFrameTree() {
   const report = { topOrigin: location.origin, frames: [] };
