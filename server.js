@@ -337,7 +337,7 @@ function getOriginProxy(targetOrigin) {
     target: targetOrigin,
     changeOrigin: true,
     ws: true,
-    selfHandleResponse: ALLOW_TEST_HEADER_RELAXATION,
+    selfHandleResponse: false,
     pathRewrite: (pathname) => {
   const prefix = `/proxy/${encodeURIComponent(targetOrigin)}`;
   if (pathname.startsWith(prefix)) {
@@ -361,7 +361,6 @@ function getOriginProxy(targetOrigin) {
     frameOptions: proxyRes.headers['x-frame-options']
   }));
 },
-        : undefined,
       error: (err, _req, res) => {
         if (res && typeof res.headersSent === 'boolean' && !res.headersSent) {
           res.status(502).json({ error: 'Proxy error', detail: err.message });
