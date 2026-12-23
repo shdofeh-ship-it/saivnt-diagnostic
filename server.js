@@ -339,9 +339,12 @@ function getOriginProxy(targetOrigin) {
     ws: true,
     selfHandleResponse: ALLOW_TEST_HEADER_RELAXATION,
     pathRewrite: (pathname) => {
-      const prefix = `/proxy/${encodeURIComponent(targetOrigin)}`;
-      return pathname.startsWith(prefix) ? pathname.slice(prefix.length) || '/' : pathname;
-    },
+  const prefix = `/proxy/${encodeURIComponent(targetOrigin)}`;
+  if (pathname.startsWith(prefix)) {
+    return pathname.slice(prefix.length) || '/';
+  }
+  return pathname.replace(/^\/[^/]+/, '') || '/';
+},
     on: {
       proxyReq: (proxyReq) => {
         proxyReq.removeHeader('cookie');
