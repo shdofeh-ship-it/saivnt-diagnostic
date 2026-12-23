@@ -351,12 +351,16 @@ function getOriginProxy(targetOrigin) {
         proxyReq.removeHeader('authorization');
         proxyReq.setHeader('x-diagnostic-proxy', 'saivnt-kit');
       },
-      proxyRes: ALLOW_TEST_HEADER_RELAXATION
-        ? responseInterceptor(async (responseBuffer, proxyRes, _req, res) => {
-            res.removeHeader('content-security-policy');
-            res.removeHeader('x-frame-options');
-            return responseBuffer;
-          })
+      proxyRes: (proxyRes) => {
+  console.log('[PROXY DIAG]', JSON.stringify({
+    origin: targetOrigin,
+    status: proxyRes.statusCode,
+    contentType: proxyRes.headers['content-type'],
+    redirect: Boolean(proxyRes.headers.location),
+    csp: Boolean(proxyRes.headers['content-security-policy']),
+    frameOptions: proxyRes.headers['x-frame-options']
+  }));
+},
         : undefined,
       error: (err, _req, res) => {
         if (res && typeof res.headersSent === 'boolean' && !res.headersSent) {
