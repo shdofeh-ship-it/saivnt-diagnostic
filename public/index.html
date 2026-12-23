@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>SAIVNT Slot Diagnostic Kit v3 (Aura API v1 + WebRTC)</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --ok:#2ea043; --warn:#d29922; --err:#f85149; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:16px; }
+    h1 { font-size:18px; margin:0 0 12px; }
+    h3 { font-size:14px; margin:0 0 8px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
+    input, button, select { background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-size:13px; }
+    button { cursor:pointer; background:#21262d; }
+    button.primary { background:#1f6feb; border-color:#388bfd; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; background:#21262d; border:1px solid var(--border); }
+    .ok { color:#3fb950; border-color:#2ea043; }
+    .warn { color:#e3b341; border-color:#d29922; }
+    .err { color:#f85149; border-color:#f85149; }
+    video, iframe { width:100%; background:#000; border:1px solid var(--border); border-radius:8px; }
+    video { aspect-ratio:16/9; }
+    iframe { height:340px; }
+    pre { background:#0d1117; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:12px; overflow:auto; max-height:260px; white-space:pre-wrap; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th, td { border-bottom:1px solid var(--border); padding:6px; text-align:left; }
+  </style>
+</head>
+<body>
+  <h1>SAIVNT Slot Diagnostic Kit v3</h1>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="row">
+      <span id="envBadge" class="badge">Env: detecting...</span>
+      <span id="wsBadge" class="badge">WS: disconnected</span>
+      <span id="pcBadge" class="badge">WebRTC: new</span>
+      <span id="auraBadge" class="badge">Aura API: checking...</span>
+      <span id="blackBadge" class="badge">BlackScreen: n/a</span>
+    </div>
+
+    <div class="row">
+      <input id="adminToken" type="password" placeholder="ROOM_CREATE_TOKEN (если задан)" style="width:220px;" />
+      <button id="createRoomBtn" class="primary">Создать комнату</button>
+      <input id="roomCode" placeholder="Код комнаты" style="width:120px;" />
+      <input id="peerToken" type="password" placeholder="Peer Token (A или B)" style="width:220px;" />
+      <button id="joinBtn">Подключиться</button>
+    </div>
+
+    <div id="createdTokensBox" class="row" style="display:none;"></div>
+
+    <div class="row">
+      <button id="loadGamesBtn">Загрузить каталог Aura</button>
+      <button id="refreshGamesBtn" title="Принудительно обновить кэш каталога">Обновить кэш</button>
+      <select id="gameSelect" style="min-width:220px;flex:1;">
+        <option value="">— выберите игру после загрузки —</option>
+      </select>
+      <input id="returnUrlInput" placeholder="return_url (необязательно)" style="width:220px;" />
+      <button id="startDemoBtn" class="primary">Запустить демо (/start/demo)</button>
+    </div>
+
+    <div class="row">
+      <input id="demoUrl" placeholder="URL демо-слота (https://...)" style="flex:1;min-width:260px;" />
+      <button id="loadProxyBtn">Открыть через Proxy</button>
+      <button id="scanDomBtn">Сканировать Canvas/iframe</button>
+      <button id="startCaptureBtn" class="primary">Захват Canvas → WebRTC</button>
+      <button id="stopCaptureBtn">Остановить</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Локальный / захваченный поток (Send)</h3>
+      <video id="localVideo" autoplay muted playsinline></video>
+      <div class="row" style="margin-top:8px;">
+        <button id="checkBlackLocalBtn">Проверить чёрный экран (Local)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Удалённый поток собеседника (Receive)</h3>
+      <video id="remoteVideo" autoplay playsinline></video>
+      <div class="row" style="margin-top:8px;">
+        <button id="checkBlackRemoteBtn">Проверить чёрный экран (Remote)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:12px;">
+    <div class="card">
+      <h3>Метрики WebRTC (getStats)</h3>
+      <table>
+        <thead><tr><th>Метрика</th><th>Outbound (TX)</th><th>Inbound (RX)</th></tr></thead>
+        <tbody id="statsBody">
+          <tr><td>FPS</td><td id="txFps">-</td><td id="rxFps">-</td></tr>
+          <tr><td>Bitrate (kbps)</td><td id="txBitrate">-</td><td id="rxBitrate">-</td></tr>
+          <tr><td>Frames dropped</td><td id="txDropped">-</td><td id="rxDropped">-</td></tr>
+          <tr><td>RTT / Jitter (ms)</td><td id="txRtt">-</td><td id="rxJitter">-</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Диагностика Canvas, WebGL и iframe</h3>
+      <pre id="diagReport">Нажмите «Сканировать Canvas/iframe» после загрузки демо-слота.</pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <h3>Песочница демо-слота (изолированный iframe)</h3>
+    <iframe id="slotFrame" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <h3>Журнал событий</h3>
+    <pre id="logBox"></pre>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
